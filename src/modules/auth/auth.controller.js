@@ -20,7 +20,7 @@ export const authController = {
   register: asyncHandler(async (req, res) => {
     const { user, tokens } = await authService.register(req.body);
     setRefreshCookie(res, tokens.refreshToken);
-    created(res, { user, accessToken: tokens.accessToken }, 'Account created');
+    created(res, { user, accessToken: tokens.accessToken }, 'Account created — check your email for a verification code');
   }),
 
   login: asyncHandler(async (req, res) => {
@@ -43,5 +43,35 @@ export const authController = {
 
   me: asyncHandler(async (req, res) => {
     ok(res, await authService.me(req.user.id));
+  }),
+
+  // ─── Email verification ───────────────────────────────────────────────
+  sendVerification: asyncHandler(async (req, res) => {
+    const data = await authService.sendEmailVerification(req.user.id);
+    ok(res, data, 'Verification code sent');
+  }),
+
+  verifyEmail: asyncHandler(async (req, res) => {
+    const user = await authService.verifyEmail(req.user.id, req.body.code);
+    ok(res, { user }, 'Email verified');
+  }),
+
+  // ─── Forgot / reset password ──────────────────────────────────────────
+  forgotPassword: asyncHandler(async (req, res) => {
+    await authService.forgotPassword(req.body.email);
+    ok(res, null, 'If that email is registered, a reset code is on its way');
+  }),
+
+  resetPassword: asyncHandler(async (req, res) => {
+    const { user, tokens } = await authService.resetPassword(req.body);
+    setRefreshCookie(res, tokens.refreshToken);
+    ok(res, { user, accessToken: tokens.accessToken }, 'Password reset — you are now signed in');
+  }),
+
+  // ─── Google Sign-In ───────────────────────────────────────────────────
+  google: asyncHandler(async (req, res) => {
+    const { user, tokens } = await authService.googleLogin(req.body.credential);
+    setRefreshCookie(res, tokens.refreshToken);
+    ok(res, { user, accessToken: tokens.accessToken }, 'Signed in with Google');
   }),
 };
